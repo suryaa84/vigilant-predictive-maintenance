@@ -42,7 +42,8 @@ const NAV_ITEMS: NavItemConfig[] = [
     name: 'Live Monitoring',
     path: '/live-monitoring',
     icon: Activity,
-    badge: 'M2',
+    badge: 'LIVE',
+    isImplemented: true,
   },
   {
     name: 'Machine Health',
@@ -198,7 +199,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
 
                     {!collapsed && item.badge && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60 font-normal">
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                          item.badge === 'LIVE'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-semibold'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60 font-normal'
+                        }`}
+                      >
                         {item.badge}
                       </span>
                     )}

@@ -1,12 +1,20 @@
-import { useState } from 'react';
+import { useState, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeProvider';
 import { NotificationProvider } from './context/NotificationProvider';
 import { DEMO_MACHINES } from './data/mockData';
 import type { Machine } from './types';
 import { AppLayout } from './components/layout/AppLayout';
-import { OverviewPage } from './pages/OverviewPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+
+const OverviewPage = lazy(() =>
+  import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage }))
+);
+const LiveMonitoringPage = lazy(() =>
+  import('./pages/LiveMonitoringPage').then((m) => ({ default: m.LiveMonitoringPage }))
+);
+const PlaceholderPage = lazy(() =>
+  import('./pages/PlaceholderPage').then((m) => ({ default: m.PlaceholderPage }))
+);
 
 export function App() {
   const [selectedMachine, setSelectedMachine] = useState<Machine>(DEMO_MACHINES[0]);
@@ -36,8 +44,19 @@ export function App() {
               />
               <Route path="/overview" element={<Navigate to="/" replace />} />
 
+              {/* Live Telemetry Monitoring */}
+              <Route
+                path="/live-monitoring"
+                element={
+                  <LiveMonitoringPage
+                    key={selectedMachine.id}
+                    machine={selectedMachine}
+                    onSelectMachine={setSelectedMachine}
+                  />
+                }
+              />
+
               {/* Planned Milestone Pages */}
-              <Route path="/live-monitoring" element={<PlaceholderPage />} />
               <Route path="/machine-health" element={<PlaceholderPage />} />
               <Route path="/fault-detection" element={<PlaceholderPage />} />
               <Route path="/rul-prediction" element={<PlaceholderPage />} />

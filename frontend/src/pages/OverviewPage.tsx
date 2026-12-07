@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   HeartPulse,
   Gauge,
@@ -74,6 +75,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ machine }) => {
             <span className="text-slate-500 dark:text-slate-400">Virtual Stream:</span>
             <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Active</span>
           </div>
+
+          <Link
+            to="/live-monitoring"
+            className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 font-semibold transition-colors"
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span>Open Live Stream</span>
+          </Link>
         </div>
       </div>
 
