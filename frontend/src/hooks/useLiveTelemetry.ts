@@ -13,58 +13,12 @@ import {
   generateNextTelemetryPoint,
   evaluateSensorStatus,
   validateThresholdValue,
+  loadSavedThresholds,
+  saveThresholds,
+  clearSavedThresholds,
 } from '../services/telemetrySimulator';
 
 const MAX_BUFFER_POINTS = 35;
-const THRESHOLD_STORAGE_PREFIX = 'vigilant-live-thresholds-';
-
-function loadSavedThresholds(machineId: string): SensorThresholds {
-  const defaults = getDefaultThresholdsForMachine(machineId);
-  try {
-    const raw = localStorage.getItem(`${THRESHOLD_STORAGE_PREFIX}${machineId}`);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<Record<SensorType, { warning?: number; critical?: number }>>;
-
-    const result: SensorThresholds = { ...defaults };
-    (['vibration', 'temperature', 'rpm', 'acoustic'] as SensorType[]).forEach((sensor) => {
-      const saved = parsed[sensor];
-      if (!saved) return;
-
-      const base = { ...defaults[sensor] };
-      if (typeof saved.critical === 'number') {
-        const critCheck = validateThresholdValue(base, 'critical', saved.critical);
-        if (critCheck.valid) {
-          base.critical = critCheck.value;
-        }
-      }
-      if (typeof saved.warning === 'number') {
-        const warnCheck = validateThresholdValue(base, 'warning', saved.warning);
-        if (warnCheck.valid) {
-          base.warning = warnCheck.value;
-        }
-      }
-      result[sensor] = base;
-    });
-
-    return result;
-  } catch {
-    return defaults;
-  }
-}
-
-function saveThresholds(machineId: string, thresholds: SensorThresholds): void {
-  try {
-    const compact: Record<SensorType, { warning: number; critical: number }> = {
-      vibration: { warning: thresholds.vibration.warning, critical: thresholds.vibration.critical },
-      temperature: { warning: thresholds.temperature.warning, critical: thresholds.temperature.critical },
-      rpm: { warning: thresholds.rpm.warning, critical: thresholds.rpm.critical },
-      acoustic: { warning: thresholds.acoustic.warning, critical: thresholds.acoustic.critical },
-    };
-    localStorage.setItem(`${THRESHOLD_STORAGE_PREFIX}${machineId}`, JSON.stringify(compact));
-  } catch {
-    // Ignore storage quota / access errors
-  }
-}
 
 export interface UseLiveTelemetryOptions {
   machineId: string;
@@ -129,6 +83,21 @@ export function useLiveTelemetry({
   useEffect(() => {
     anomalyModeRef.current = anomalyMode;
   }, [anomalyMode]);
+
+  // Persist & broadcast threshold edits post-commit so sibling providers never update mid-render
+  const pendingThresholdSyncRef = useRef<'save' | 'clear' | null>(null);
+  useEffect(() => {
+    const syncAction = pendingThresholdSyncRef.current;
+    if (!syncAction) return;
+    pendingThresholdSyncRef.current = null;
+
+    if (syncAction === 'save') {
+      saveThresholds(machineId, thresholds);
+    } else {
+      clearSavedThresholds(machineId);
+    }
+    window.dispatchEvent(new CustomEvent('vigilant-thresholds-updated'));
+  }, [thresholds, machineId]);
 
   // Current latest reading point
   const currentPoint = readings[readings.length - 1] || readings[0];
@@ -303,6 +272,7 @@ export function useLiveTelemetry({
 
   const updateThreshold = useCallback(
     (sensor: SensorType, key: 'warning' | 'critical', value: number) => {
+      pendingThresholdSyncRef.current = 'save';
       setThresholds((prev) => {
         const currentConfig = prev[sensor];
         const validation = validateThresholdValue(currentConfig, key, value);
@@ -310,28 +280,21 @@ export function useLiveTelemetry({
           return prev;
         }
 
-        const updated: SensorThresholds = {
+        return {
           ...prev,
           [sensor]: {
             ...currentConfig,
             [key]: validation.value,
           },
         };
-        saveThresholds(machineId, updated);
-        return updated;
       });
     },
-    [machineId]
+    []
   );
 
   const resetThresholdsToDefault = useCallback(() => {
-    const defaults = getDefaultThresholdsForMachine(machineId);
-    setThresholds(defaults);
-    try {
-      localStorage.removeItem(`${THRESHOLD_STORAGE_PREFIX}${machineId}`);
-    } catch {
-      // Ignore storage errors
-    }
+    pendingThresholdSyncRef.current = 'clear';
+    setThresholds(getDefaultThresholdsForMachine(machineId));
   }, [machineId]);
 
   const clearAlerts = useCallback(() => {

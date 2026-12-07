@@ -80,7 +80,7 @@ export const LiveMonitoringPage: React.FC<LiveMonitoringPageProps> = ({
                 <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight font-mono">
                   {machine.name} • Live Ingestion Stream
                 </h1>
-                <StatusPill status={machine.status} />
+                <StatusPill status={overallMachineStatus === 'normal' ? 'healthy' : overallMachineStatus} />
                 <DemoTag label="SIMULATED EDGE FEED" />
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

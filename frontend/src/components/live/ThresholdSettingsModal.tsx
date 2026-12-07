@@ -240,6 +240,7 @@ const ThresholdSettingsModalContent: React.FC<Omit<ThresholdSettingsModalProps, 
                       <div className="flex items-center gap-1">
                         <input
                           id={`input-${sensorKey}-warning`}
+                          name={`${sensorKey}-warning`}
                           type="number"
                           min={config.min}
                           max={config.max}
@@ -263,6 +264,8 @@ const ThresholdSettingsModalContent: React.FC<Omit<ThresholdSettingsModalProps, 
                     </div>
 
                     <input
+                      id={`slider-${sensorKey}-warning`}
+                      name={`${sensorKey}-warning-slider`}
                       type="range"
                       min={config.min}
                       max={config.critical - config.step}
@@ -299,6 +302,7 @@ const ThresholdSettingsModalContent: React.FC<Omit<ThresholdSettingsModalProps, 
                       <div className="flex items-center gap-1">
                         <input
                           id={`input-${sensorKey}-critical`}
+                          name={`${sensorKey}-critical`}
                           type="number"
                           min={config.min}
                           max={config.max}
@@ -322,6 +326,8 @@ const ThresholdSettingsModalContent: React.FC<Omit<ThresholdSettingsModalProps, 
                     </div>
 
                     <input
+                      id={`slider-${sensorKey}-critical`}
+                      name={`${sensorKey}-critical-slider`}
                       type="range"
                       min={config.warning + config.step}
                       max={config.max}

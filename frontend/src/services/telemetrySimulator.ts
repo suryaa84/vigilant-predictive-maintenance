@@ -1,4 +1,5 @@
 import type {
+  SensorType,
   SensorThresholds,
   ThresholdConfig,
   LiveTelemetryPoint,
@@ -198,6 +199,67 @@ export const validateThresholdValue = (
 
   return { valid: true, value: rounded };
 };
+
+export const THRESHOLD_STORAGE_PREFIX = 'vigilant-live-thresholds-';
+
+export function loadSavedThresholds(machineId: string): SensorThresholds {
+  const defaults = getDefaultThresholdsForMachine(machineId);
+  try {
+    if (typeof localStorage === 'undefined') return defaults;
+    const raw = localStorage.getItem(`${THRESHOLD_STORAGE_PREFIX}${machineId}`);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<Record<SensorType, { warning?: number; critical?: number }>>;
+
+    const result: SensorThresholds = { ...defaults };
+    (['vibration', 'temperature', 'rpm', 'acoustic'] as SensorType[]).forEach((sensor) => {
+      const saved = parsed[sensor];
+      if (!saved) return;
+
+      const base = { ...defaults[sensor] };
+      if (typeof saved.critical === 'number') {
+        const critCheck = validateThresholdValue(base, 'critical', saved.critical);
+        if (critCheck.valid) {
+          base.critical = critCheck.value;
+        }
+      }
+      if (typeof saved.warning === 'number') {
+        const warnCheck = validateThresholdValue(base, 'warning', saved.warning);
+        if (warnCheck.valid) {
+          base.warning = warnCheck.value;
+        }
+      }
+      result[sensor] = base;
+    });
+
+    return result;
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveThresholds(machineId: string, thresholds: SensorThresholds): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const compact: Record<SensorType, { warning: number; critical: number }> = {
+      vibration: { warning: thresholds.vibration.warning, critical: thresholds.vibration.critical },
+      temperature: { warning: thresholds.temperature.warning, critical: thresholds.temperature.critical },
+      rpm: { warning: thresholds.rpm.warning, critical: thresholds.rpm.critical },
+      acoustic: { warning: thresholds.acoustic.warning, critical: thresholds.acoustic.critical },
+    };
+    localStorage.setItem(`${THRESHOLD_STORAGE_PREFIX}${machineId}`, JSON.stringify(compact));
+  } catch {
+    // Ignore storage quota / access errors
+  }
+}
+
+export function clearSavedThresholds(machineId: string): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.removeItem(`${THRESHOLD_STORAGE_PREFIX}${machineId}`);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 /**
  * Format a Date object into human-readable HH:MM:SS

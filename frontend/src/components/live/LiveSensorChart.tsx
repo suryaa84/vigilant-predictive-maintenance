@@ -269,7 +269,7 @@ export const LiveSensorChart: React.FC<LiveSensorChartProps> = ({
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={displayData}
-            margin={{ top: 15, right: 20, left: 0, bottom: 5 }}
+            margin={{ top: 15, right: 28, left: 0, bottom: 5 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
             <XAxis
@@ -278,6 +278,9 @@ export const LiveSensorChart: React.FC<LiveSensorChartProps> = ({
               fontSize={11}
               fontFamily="var(--font-mono)"
               tickLine={false}
+              interval="preserveStartEnd"
+              minTickGap={28}
+              padding={{ left: 10, right: 16 }}
             />
 
             {/* Render conditional Y-Axes based on Channel Selection */}
